@@ -2,13 +2,11 @@ module.exports = [
 "[project]/src/lib/const.ts [app-ssr] (ecmascript)", ((__turbopack_context__) => {
 "use strict";
 
-//const __url = 'https://api.administracionpublica-uv.cl/api';
-//const __url = 'http://segapi.administracionpublica-uv.cl/api';
 __turbopack_context__.s([
     "default",
     ()=>__TURBOPACK__default__export__
 ]);
-const __url = 'http://localhost:4300/api';
+const __url = 'https://api.administracionpublica-uv.cl/api';
 const __TURBOPACK__default__export__ = __url;
 }),
 "[externals]/util [external] (util, cjs)", ((__turbopack_context__, module, exports) => {

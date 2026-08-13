@@ -394,6 +394,13 @@ function Archivos() {
         notaDefensa: number;
         notaFinal: number;
     }
+    //filtro a los estudiantes que estén aprobados
+    const estuAprobados = useMemo(() => {
+        const aprobados = estados.filter(est => est.estado === 'aceptado');
+
+        return estudiantes.filter(est => aprobados.map(apr => apr.mailEstudiante).includes(est.mail))
+    }, [estudiantes, estados]);
+
     const handleReporteFileDownload = async() => {
         try{
             //datos que se suirán al reporte
@@ -419,27 +426,32 @@ function Archivos() {
 
             let fechaExamen;
             let horaExamen;
-            for(let i = 0; i < estudiantes.length; i++){
+            
+            
+            for(let i = 0; i < estuAprobados.length; i++){
                 //asignaciones del estudiante filtrada por los roles
-                mailGuia = asignaciones.filter(asig => asig.mailEstudiante === estudiantes[i].mail).find(asig => asig.rol === 'guia')?.mailProfesor ?? '---';
+                mailGuia = asignaciones.filter(asig => asig.mailEstudiante === estuAprobados[i].mail).find(asig => asig.rol === 'guia')?.mailProfesor ?? '---';
                 guia = profesores.find(pro => pro.mail === mailGuia)?.nombre + " " + profesores.find(pro => pro.mail === mailGuia)?.apellido + " " + profesores.find(pro => pro.mail === mailGuia)?.segundoApellido;
                 
-                mailInformante = asignaciones.filter(asig => asig.mailEstudiante === estudiantes[i].mail).find(asig => asig.rol === 'informante')?.mailProfesor ?? '---';
+                mailInformante = asignaciones.filter(asig => asig.mailEstudiante === estuAprobados[i].mail).find(asig => asig.rol === 'informante')?.mailProfesor ?? '---';
                 informante = profesores.find(pro => pro.mail === mailInformante)?.nombre + " " + profesores.find(pro => pro.mail === mailInformante)?.apellido + " " + profesores.find(pro => pro.mail === mailInformante)?.segundoApellido;
                 
-                mailPresidente = asignaciones.filter(asig => asig.mailEstudiante === estudiantes[i].mail).find(asig => asig.rol === 'presidente')?.mailProfesor ?? '---';
+                mailPresidente = asignaciones.filter(asig => asig.mailEstudiante === estuAprobados[i].mail).find(asig => asig.rol === 'presidente')?.mailProfesor ?? '---';
                 presidente = profesores.find(pro => pro.mail === mailPresidente)?.nombre + " " + profesores.find(pro => pro.mail === mailPresidente)?.apellido + " " + profesores.find(pro => pro.mail === mailPresidente)?.segundoApellido;
                 
-                mailSecretario = asignaciones.filter(asig => asig.mailEstudiante === estudiantes[i].mail).find(asig => asig.rol === 'secretario')?.mailProfesor ?? '---';
+                mailSecretario = asignaciones.filter(asig => asig.mailEstudiante === estuAprobados[i].mail).find(asig => asig.rol === 'secretario')?.mailProfesor ?? '---';
                 secretario = profesores.find(pro => pro.mail === mailSecretario)?.nombre + " " + profesores.find(pro => pro.mail === mailSecretario)?.apellido + " "  + profesores.find(pro => pro.mail === mailSecretario)?.segundoApellido;
                 
                 //notas del estudiante
-                notasEstudiante = notas.find(not => not.mailEstudiante === estudiantes[i].mail);
+                notasEstudiante = notas.find(not => not.mailEstudiante === estuAprobados[i].mail);
                 notaGuia = notasEstudiante?.notaGuia;
                 notaInformante = notasEstudiante?.notaInformante;
                 notaTesis = notasEstudiante?.notaTesis;
                 notaDefensa = notasEstudiante?.notaExamenOral;
                 notaFinal = notasEstudiante?.notaFinal;
+
+                console.log(estuAprobados);
+                console.log(notasEstudiante);
                 if(mailGuia === undefined){
                     guia = 'Ninguno';
                 }
@@ -451,10 +463,6 @@ function Archivos() {
                 }
                 if(mailSecretario === undefined){
                     secretario = 'Ninguno';
-                }
-                
-                if(!tesisEstudiante){
-                    tesisEstudiante = 'No se ha subido'
                 }
 
                 if(!notaGuia){
@@ -472,8 +480,8 @@ function Archivos() {
                 if(!notaFinal){
                     notaFinal = 1
                 }
-                fechaExamen = estudiantes[i].fechaExamen;
-                horaExamen = estudiantes[i].hora;
+                fechaExamen = estuAprobados[i].fechaExamen;
+                horaExamen = estuAprobados[i].hora;
                 if(!fechaExamen){
                     fechaExamen = 'No establecida aún'
                 }
@@ -481,8 +489,8 @@ function Archivos() {
                     horaExamen = 'No establecida aún'
                 }
                 const numero = i + 1;
-                const alumno = estudiantes[i].nombre + " " + estudiantes[i].segundoNombre + " " + estudiantes[i].apellido + " " + estudiantes[i].segundoApellido;
-                tesisEstudiante = tesis.find(tes => tes.mailEstudiante === estudiantes[i].mail)?.nombreArchivo;
+                const alumno = estuAprobados[i].nombre + " " + estuAprobados[i].segundoNombre + " " + estuAprobados[i].apellido + " " + estuAprobados[i].segundoApellido;
+                tesisEstudiante = tesis.find(tes => tes.mailEstudiante === estuAprobados[i].mail)?.nombreArchivo;
                 if(!tesisEstudiante){
                     tesisEstudiante = 'No se ha subido'
                 }
@@ -525,6 +533,7 @@ function Archivos() {
             console.log(error);
         }
     }
+
 
     const handleStudentFileDownload = async () => {
     try {

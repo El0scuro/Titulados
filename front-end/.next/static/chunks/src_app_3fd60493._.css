@@ -1,0 +1,90 @@
+@import "https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap";
+/* [project]/src/app/components/alerta/page.module.css [app-client] (css) */
+.page-module__dheWDq__structure {
+  color: #000;
+  white-space: pre-line;
+  font-feature-settings: "liga" 1, "calt" 1;
+  background-color: #f0f8ff;
+  border-radius: 6px;
+  margin-bottom: 10px;
+  padding: 10px;
+  font-family: Inter, sans-serif;
+  text-decoration: none;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .46);
+}
+
+.page-module__dheWDq__structure:visited {
+  color: inherit;
+}
+
+/* [project]/src/app/(rutas)/no_registrado/estilos.module.css [app-client] (css) */
+.estilos-module__7olP3q__contenedor_page {
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  flex-direction: column;
+  align-items: center;
+  gap: 50px;
+  height: 100vh;
+  animation: 55s infinite estilos-module__7olP3q__cambio_Foto;
+  display: flex;
+  overflow: hidden;
+}
+
+.estilos-module__7olP3q__background {
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  width: 100%;
+  height: 100vh;
+  animation: 55s infinite estilos-module__7olP3q__cambio_Foto;
+  overflow: hidden;
+}
+
+@keyframes estilos-module__7olP3q__cambio_Foto {
+  0%, 9% {
+    background-image: url("../media/Arquitectura.f19dba7e.jpeg");
+  }
+
+  9.1%, 18.1% {
+    background-image: url("../media/Ciencias del Mar y de Recursos Naturales.b3cdeb02.webp");
+  }
+
+  18.2%, 27.2% {
+    background-image: url("../media/Ciencias Económicas y Administrativas.f5c594dd.webp");
+  }
+
+  27.3%, 36.3% {
+    background-image: url("../media/Ciencias Sociales.93a8bffe.webp");
+  }
+
+  36.4%, 45.4% {
+    background-image: url("../media/Ciencias.d26d6c3a.jpg");
+  }
+
+  45.5%, 54.5% {
+    background-image: url("../media/Derecho.971594af.jpeg");
+  }
+
+  54.6%, 63.6% {
+    background-image: url("../media/Farmacia.a6306266.webp");
+  }
+
+  63.7%, 72.7% {
+    background-image: url("../media/Humanidades y Educación.8f71e968.webp");
+  }
+
+  72.8%, 81.8% {
+    background-image: url("../media/Ingeniería.741e73d3.webp");
+  }
+
+  81.9%, 90.9% {
+    background-image: url("../media/Medicina.5caa1913.webp");
+  }
+
+  91%, 100% {
+    background-image: url("../media/Odontología.bed61d2a.webp");
+  }
+}
+
+/*# sourceMappingURL=src_app_3fd60493._.css.map*/

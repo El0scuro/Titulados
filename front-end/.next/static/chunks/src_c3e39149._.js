@@ -2,13 +2,11 @@
 "[project]/src/lib/const.ts [app-client] (ecmascript)", ((__turbopack_context__) => {
 "use strict";
 
-//const __url = 'https://api.administracionpublica-uv.cl/api';
-//const __url = 'http://segapi.administracionpublica-uv.cl/api';
 __turbopack_context__.s([
     "default",
     ()=>__TURBOPACK__default__export__
 ]);
-const __url = 'http://localhost:4300/api';
+const __url = 'https://api.administracionpublica-uv.cl/api';
 const __TURBOPACK__default__export__ = __url;
 if (typeof globalThis.$RefreshHelpers$ === 'object' && globalThis.$RefreshHelpers !== null) {
     __turbopack_context__.k.registerExports(__turbopack_context__.m, globalThis.$RefreshHelpers$);
