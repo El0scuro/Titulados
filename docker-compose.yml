@@ -1,5 +1,3 @@
-version: '3.9'
-
 networks:
   app-network:
     driver: bridge
@@ -18,10 +16,12 @@ services:
       - ./tituladosv2.sql:/docker-entrypoint-initdb.d/tituladosv2.sql:ro
     networks:
       - app-network
+    restart: unless-stopped
 
   backend:
     build:
       context: ./back-end
+      dockerfile: Dockerfile
     env_file:
       - ./back-end/.env
     ports:
@@ -32,17 +32,32 @@ services:
       - app-network
     volumes:
       - ./back-end/src/archivos:/app/src/archivos
+    restart: unless-stopped
+
   frontend:
     build:
       context: ./front-end
+      dockerfile: Dockerfile
+      args:
+        NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: oDAdkLA1NE0rW7frjgDc9USzv91xWvW0Hvs5AXaGiEc=
     env_file:
       - ./front-end/.env
-    ports:
-      - "3000:3000"
+    environment:
+      NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: oDAdkLA1NE0rW7frjgDc9USzv91xWvW0Hvs5AXaGiEc=
+    
+    # ports:
+    #   - "3000:3000"
+    
+    
+    network_mode: "host"
+    
     depends_on:
       - backend
-    networks:
-      - app-network
+    # (Ya no necesitas la sección 'networks: - app-network' aquí si usas host mode, o puedes dejarla limpia)
+    restart: unless-stopped
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
 
 volumes:
   db-data:

@@ -272,6 +272,8 @@ function Page() {
               <Typography sx={{ fontSize: {xs:'12px', md:'17px'}}}>
                   Por favor, complete la ficha de inscripción para estudiantes. Asegúrese 
                   de proporcionar toda la información requerida de manera precisa y completa. 
+                  <br/>
+                  (NO LE CAMBIE EL NOMBRE AL ARCHIVO DESCARGADO)
               </Typography>
             </Box>
             <Box sx={{

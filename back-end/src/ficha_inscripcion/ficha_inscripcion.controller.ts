@@ -41,63 +41,98 @@ constructor(private readonly archivosService: ArchivosService){}
   }
 
   @Post('ficha_inscripcion')
-  @UseInterceptors(
-      FileInterceptor('file', {
-        storage: diskStorage({
-          destination: 'src/archivos/fichas_inscripcion',
-          filename: async (
-            req: UploadRequest,
-            file: Express.Multer.File,
-            cb: (error: Error | null, filename: string) => void
-          ) => {
-            const mail = req.body.mail || 'anon';
-            const partMail = mail.replace(/[^a-zA-Z0-9]/g, '_');
-            let fileName = `${partMail}-${file.originalname}`;
-            req.rep = 0;
-            req.nombreFinal = fileName;
-            const carpeta = path.join(
-            process.cwd(),
-            'src/archivos/fichas_inscripcion'
+@UseInterceptors(
+  FileInterceptor('file', {
+    storage: diskStorage({
+      destination: 'src/archivos/fichas_inscripcion',
+      filename: async (
+        req: UploadRequest,
+        file: Express.Multer.File,
+        cb: (error: Error | null, filename: string) => void
+      ) => {
+
+        const mail = req.body.mail || 'anon';
+        const partMail = mail.replace(/[^a-zA-Z0-9]/g, '_');
+
+        let fileName = `${partMail}-${file.originalname}`;
+
+        req.rep = 0;
+        req.nombreFinal = fileName;
+
+        const carpeta = path.join(
+          process.cwd(),
+          'src/archivos/fichas_inscripcion'
+        );
+
+        const archivos = fs
+        .readdirSync(carpeta)
+        .filter(archivo => !archivo.startsWith('.'));
+
+        for (let i = 0; i < archivos.length; i++) {
+
+          const sin_punto = archivos[i].split(".")[0];
+
+          if (
+            fileName === archivos[i] ||
+            (
+              fileName.length > archivos[i].length &&
+              fileName.includes(sin_punto)
+            )
+          ) {
+
+            const nombre = archivos[i];
+
+            const ruta = path.join(
+              carpeta,
+              nombre
             );
-            const archivos = fs.readdirSync(carpeta);
-            let ruta;
-            
-            for(let i = 0; i < archivos.length; i++){
-              const sin_punto = archivos[i].split(".")[0];
-                if(fileName === archivos[i] || 
-                  (fileName.length > archivos[i].length && fileName.includes(sin_punto))){
-                const nombre = archivos[i];
-                ruta = path.join(
-                process.cwd(),
-                'src/archivos/fichas_inscripcion',
-                nombre
-                );
-                await fs.promises.unlink(ruta);
-                req.rep = 1;
-                fileName = nombre;
-                cb(null, fileName);
-                
-              }
-                      }
-            if(req.rep === 0){
-              cb(null, fileName);
-            }
-            
-          },
-        }),
-      }),
-    )
-  async uploadFile(
-    @UploadedFile() file: Express.Multer.File,
-    @Body('mail') mail: string,
-    @Req() req: any
-  ) {
-    if(req.rep === 1){
-      await this.archivosService.borrarRegistro(req.nombreFinal);
-    }
-    await this.archivosService.crearRegistro(mail, req.nombreFinal, file.path);
-    return {ok: true};
+
+            await fs.promises.unlink(ruta);
+
+            req.rep = 1;
+
+            fileName = nombre;
+
+            // IMPORTANTE
+            req.nombreFinal = fileName;
+
+            break;
+          }
+        }
+
+        cb(null, fileName);
+      },
+    }),
+  }),
+)
+async uploadFile(
+  @UploadedFile() file: Express.Multer.File,
+  @Body('mail') mail: string,
+  @Req() req: any
+) {
+  console.log('========== UPLOAD ==========');
+  console.log('MAIL:', mail);
+  console.log('FILE:', file);
+  console.log('req.rep:', req.rep);
+  console.log('req.nombreFinal:', req.nombreFinal);
+
+  if (req.rep === 1) {
+    console.log('Borrando registro anterior...');
+    await this.archivosService.borrarRegistro(req.nombreFinal);
   }
+
+  console.log('Creando registro...');
+  
+  await this.archivosService.crearRegistro(
+    mail,
+    req.nombreFinal,
+    file.path
+  );
+
+  console.log('Registro creado');
+
+  return { ok: true };
+}
 
   @Get('estudiante/:mail')
   async getArchivo(

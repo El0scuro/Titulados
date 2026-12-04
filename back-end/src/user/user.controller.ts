@@ -58,7 +58,7 @@ export class UserController {
             return res.status(200).json({ message: 'Jefatura authenticated', user: 'jefatura', mail: jefatura.mail, sede:jefatura.sede });
         }
         if (administrador) {
-            return res.status(200).json({ message: 'Adminsitrador authenticated', user: 'administrador', mail: administrador.mail});
+            return res.status(200).json({ message: 'Administrador authenticated', user: 'administrador', mail: administrador.mail});
         }
     }
     @Get('test')

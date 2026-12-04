@@ -86,3 +86,6 @@ back-end/src/archivos/reporte_estudiantes/*
 !back-end/src/archivos/archivos_tesis/.gitkeep
 !back-end/src/archivos/fichas_inscripcion/.gitkeep
 !back-end/src/archivos/reporte_estudiantes/.gitkeep
+
+# Next.js
+front-end/.next/

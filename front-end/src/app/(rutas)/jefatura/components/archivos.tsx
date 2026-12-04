@@ -21,6 +21,7 @@ import { Tesis } from '@/types/tesis';
 import MoodBadTwoToneIcon from '@mui/icons-material/ClearOutlined';
 import MoodTwoToneIcon from '@mui/icons-material/Done';
 import { Ficha } from '@/types/fichas_inscripcion';
+import { Estado } from '@/types/estados';
 
  // --- DataGrid Columns and Rows for Manual File Upload Section ---
  interface StudentRow {
@@ -44,6 +45,7 @@ function Archivos() {
     const [notas, setNotas] = useState<Notas[]>([]);
     const [tesis, setTesis] = useState<Tesis[]>([]);
     const [fichas, setFichas] = useState<Ficha[]>([]);
+    const [estados, setEstados] = useState<Estado[]>([]);
 
     const searchParams = useSearchParams();
     const sede = searchParams.get("sede") ?? "";
@@ -74,13 +76,14 @@ function Archivos() {
             return;
         }
         const datos_todos = async() => {
-            const [estRes, proRes, asiRes, notRes, tesRes, ficRes] = await Promise.all([
+            const [estRes, proRes, asiRes, notRes, tesRes, ficRes, estaRes] = await Promise.all([
                 axios.get(`${__url}/estudiante/todos`),
                 axios.get(`${__url}/profesor/todos`),
                 axios.get(`${__url}/asignaciones/todas`),
                 axios.get(`${__url}/notas/todas`),
                 axios.get(`${__url}/tesis/todas`),
-                axios.get(`${__url}/ficha/todas`)
+                axios.get(`${__url}/ficha/todas`), 
+                axios.get(`${__url}/estados/todos`)
             ]);
             setEstudiantes(estRes.data);
             setProfesores(proRes.data);
@@ -88,6 +91,7 @@ function Archivos() {
             setNotas(notRes.data);
             setTesis(tesRes.data);
             setFichas(ficRes.data);
+            setEstados(estaRes.data);
             setFinished(false);
         }
         datos_todos();
@@ -268,9 +272,16 @@ function Archivos() {
         },
     ];
 
+//filtro a los estudiantes que estén pendientes
+    const estuPendientes = useMemo(() => {
+        const pendientes = estados.filter(est => est.estado === 'pendiente');
+
+        return estudiantes.filter(est => pendientes.map(pen => pen.mailEstudiante).includes(est.mail))
+    }, [estudiantes, estados]);
+
     const filas = useMemo(() => {
-        if(!estudiantes.length) return [];
-        const Filas = estudiantes.filter(est => est.sede === sede).map(est => {
+        if(!estuPendientes.length) return [];
+        const Filas = estuPendientes.filter(est => est.sede === sede).map(est => {
             return {
                 nombre: est.nombre,
                 segundoNombre: est.segundoNombre,
@@ -336,7 +347,7 @@ function Archivos() {
                     setNombreTesis('');
                     break;
                 case "guia":
-                    await axios.post(`${__url}/${selectedFileType}/Rubrica_guia`, formData, {
+                    await axios.post(`${__url}/${selectedFileType}/Rubrica_Guia`, formData, {
                         withCredentials: true,
                     });
                     break;
@@ -624,7 +635,7 @@ function Archivos() {
                         window.URL.revokeObjectURL(url); // buena práctica
                         break;
                 case "archivos_guia":
-                    response = await axios.get(`${__url}/guia/${selectedFileType}/${partMail}-Rubrica_guia.docx`, 
+                    response = await axios.get(`${__url}/guia/${selectedFileType}/${partMail}-Rubrica_Guia.docx`, 
                         { responseType: "blob" }
                     );
                     blob = new Blob([response.data]);

@@ -6,19 +6,19 @@
     # Instalar pnpm
     RUN npm install -g pnpm@8
     
-    # Copiar dependencias
+    # Copiar los archivos de dependencias
     COPY package.json pnpm-lock.yaml ./
     
-    # Instalar dependencias
-    RUN pnpm install
+    # Instalar dependencias, incluidas las de desarrollo
+    RUN pnpm install --frozen-lockfile=false
     
-    # Copiar proyecto
+    # Copiar el código fuente
     COPY . .
     
-    # Asegurar permisos de binarios
-    RUN chmod -R +x node_modules/.bin
+    # Comprobar que Nest CLI está disponible
+    RUN pnpm exec nest --version
     
-    # Compilar NestJS
+    # Compilar el backend
     RUN pnpm build
     
     
@@ -30,14 +30,16 @@
     # Instalar pnpm
     RUN npm install -g pnpm@8
     
-    # Copiar dependencias
+    # Copiar los archivos de dependencias
     COPY package.json pnpm-lock.yaml ./
     
-    # Instalar solo dependencias de producción
-    RUN pnpm install --prod
+    # Instalar únicamente las dependencias de producción
+    RUN pnpm install --prod --frozen-lockfile=false
     
-    # Copiar build desde builder
+    # Copiar la compilación generada en la etapa anterior
     COPY --from=builder /app/dist ./dist
+    
+    # Copiar los archivos del backend
     COPY --from=builder /app/src/archivos ./src/archivos
     
     EXPOSE 4300

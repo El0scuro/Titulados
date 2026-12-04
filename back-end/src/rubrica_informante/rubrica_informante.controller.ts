@@ -50,7 +50,9 @@ constructor(private readonly archivosService: ArchivosService){}
           process.cwd(),
           'src/archivos/archivos_Informante'
           );
-          const archivos = fs.readdirSync(carpeta);
+          const archivos = fs
+          .readdirSync(carpeta)
+          .filter(archivo => !archivo.startsWith('.'));
           let ruta;
           
           for(let i = 0; i < archivos.length; i++){

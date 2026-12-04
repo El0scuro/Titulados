@@ -269,11 +269,16 @@ function Archivos() {
         },
     ];
 
-    
+    //filtro a los estudiantes que estén pendientes
+    const estuPendientes = useMemo(() => {
+        const pendientes = estados.filter(est => est.estado === 'pendiente');
+
+        return estudiantes.filter(est => pendientes.map(pen => pen.mailEstudiante).includes(est.mail))
+    }, [estudiantes, estados]);
 
     const filas = useMemo(() => {
-        if(!estudiantes.length) return [];
-        const Filas = estudiantes.map(est => {
+        if(!estuPendientes.length) return [];
+        const Filas = estuPendientes.map(est => {
             return {
                 nombre: est.nombre,
                 segundoNombre: est.segundoNombre,
@@ -285,7 +290,7 @@ function Archivos() {
             }
         });
         return Filas
-    }, [estudiantes])
+    }, [estuPendientes])
 
     // Handler for the "Subir Documento" button click within DataGrid
     const handleClickUpload = (mail: string) => {
@@ -340,7 +345,7 @@ function Archivos() {
                     setNombreTesis('');
                     break;
                 case "guia":
-                    axios.post(`${__url}/${selectedFileType}/Rubrica_guia`, formData, {
+                    axios.post(`${__url}/${selectedFileType}/Rubrica_Guia`, formData, {
                         withCredentials: true,
                     });
                     break;
@@ -622,7 +627,7 @@ function Archivos() {
                     window.URL.revokeObjectURL(url); // buena práctica
                     break;
                 case "archivos_guia":
-                    response = await axios.get(`${__url}/guia/${selectedFileType}/${partMail}-Rubrica_guia.docx`, 
+                    response = await axios.get(`${__url}/guia/${selectedFileType}/${partMail}-Rubrica_Guia.docx`, 
                         { responseType: "blob" }
                     );
                     blob = new Blob([response.data]);

@@ -66,7 +66,9 @@ constructor(private readonly archivosService: ArchivosService){}
         }
 
 
-        const archivos = fs.readdirSync(carpeta);
+        const archivos = fs
+        .readdirSync(carpeta)
+        .filter(archivo => !archivo.startsWith('.'));
 
 
         for (const archivo of archivos) {
