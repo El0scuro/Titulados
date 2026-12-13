@@ -35,6 +35,8 @@ import { ExcelService } from './excel/excel.service';
 import { ExcelModule } from './excel/excel.module';
 import { AdministradorModule } from './administrador/administrador.module';
 import { Administrador } from './administrador/entities/administrador.entity';
+import { AnexoIaModule } from './anexo-ia/anexo-ia.module';
+import { AnexoIa } from './anexo-ia/entities/anexo-ia.entity';
 
 @Module({
   imports: [
@@ -50,7 +52,7 @@ import { Administrador } from './administrador/entities/administrador.entity';
         username: configService.get<string>('DB_USERNAME') || 'root',
         password: configService.get<string>('DB_PASSWORD') || 'transporteSW0608',
         database: configService.get<string>('DB_NAME') || 'tituladosv2',
-        entities: [Estudiante, Asignaciones, Notas, Profesor, Estados, Secretario, Jefatura, Fichas_inscripcion, Rubrica_guia, Rubrica_informante, Tesis, Administrador],
+        entities: [Estudiante, Asignaciones, Notas, Profesor, Estados, Secretario, Jefatura, Fichas_inscripcion, Rubrica_guia, Rubrica_informante, Tesis, Administrador, AnexoIa],
         synchronize: configService.get<string>('TYPEORM_SYNC') === 'true',
         driver: require('mysql2'),
 
@@ -71,7 +73,8 @@ import { Administrador } from './administrador/entities/administrador.entity';
     InformantesModule,
     MailModule,
     ExcelModule,
-    AdministradorModule
+    AdministradorModule,
+    AnexoIaModule,
   ],
   controllers: [UserController, WordController, MailController, ExcelController],
   providers:[WordService, MailService, ExcelService],

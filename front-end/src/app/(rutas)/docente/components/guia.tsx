@@ -191,8 +191,10 @@ function PageGestionamiento({ onGuardar, onClose, fila, estudiantes, correos, ma
   const [ruta, setRuta] = useState("");
   const [fileInputKey1, setFileInputKey1] = useState('tesis'); // <-- Add this state
   const [fileInputKey2, setFileInputKey2] = useState('guia'); // <-- Add this state
+  const [fileInputKey3, setFileInputKey3] = useState('anexo-ia');
   const [tesisVisible, setTesisVisible] = useState(true);
   const [guiaVisible, setGuiaVisible] = useState(true);
+  const [anexoIaVisible, setAnexoIaVisible] = useState(true);
   
   if(!fila){
     return;
@@ -236,6 +238,33 @@ function PageGestionamiento({ onGuardar, onClose, fila, estudiantes, correos, ma
     if(accion === 'cargar'){
 
       if(!individualFileToUpload){
+        return;
+      }
+      if (tipo === 'anexo-ia') {
+        if (!mailProfe) {
+          Swal.fire("Error", "No se pudo obtener el correo del profesor", "error");
+          return;
+        }
+        cargando();
+        const formData = new FormData();
+        formData.append("mailProfesor", mailProfe);
+        formData.append("file", individualFileToUpload);
+        try {
+          await axios.post(`${__url}/anexo-ia`, formData, {
+            withCredentials: true
+          });
+          Swal.fire(
+            "Subida exitosa",
+            "El Anexo de IA ha sido subido correctamente",
+            "success"
+          );
+        } catch {
+          Swal.fire(
+            "Error",
+            "Hubo un error al subir el archivo, pruebe nuevamente más tarde.",
+            "error"
+          );
+        }
         return;
       }
       if (!mailEstudiante) {
@@ -285,6 +314,38 @@ function PageGestionamiento({ onGuardar, onClose, fila, estudiantes, correos, ma
         );
       }
     }else if(accion === 'descargar'){
+      if (tipo === 'anexo-ia') {
+        if (!mailProfe) {
+          Swal.fire("Error", "No se pudo obtener el correo del profesor", "error");
+          return;
+        }
+        try {
+          const response = await axios.get(
+            `${__url}/anexo-ia/${encodeURIComponent(mailProfe)}`,
+            { responseType: 'blob' }
+          );
+          const blob = new Blob([response.data], { type: response.data.type });
+          const url = window.URL.createObjectURL(blob);
+          const contentDisposition = response.headers['content-disposition'] as string | undefined;
+          const fileName = contentDisposition?.match(/filename="?([^";]+)"?/i)?.[1]
+            ?? 'Anexo_de_IA';
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          window.URL.revokeObjectURL(url);
+          Swal.fire("Descargado", "Archivo descargado correctamente", "success");
+        } catch {
+          Swal.fire(
+            "ERROR",
+            "No se encontró un Anexo de IA para este profesor",
+            "error"
+          );
+        }
+        return;
+      }
       const partMail = mailEstudiante.replace(/[^a-zA-Z0-9]/g, '_');
       try{
         let response
@@ -439,7 +500,7 @@ function PageGestionamiento({ onGuardar, onClose, fila, estudiantes, correos, ma
           flexDirection:'row',
           justifyContent:'center',
           alignItems:'center',
-          gap:3
+          gap:1
           }}
           >
             {guiaVisible && (
@@ -450,11 +511,13 @@ function PageGestionamiento({ onGuardar, onClose, fila, estudiantes, correos, ma
                   setTipo('guia');
                   setRuta('rubrica_guia');
                   setFileInputKey2("");
-                  setTesisVisible(false)
+                  setTesisVisible(false);
+                  setAnexoIaVisible(false);
                 }}
                 onReset={() => {
                   setFileInputKey2('guia');
                   setTesisVisible(true);
+                  setAnexoIaVisible(true);
                 }}
                 disabled={fileInputKey1===""}
                 buttonText={individualFileToUpload ? `Cambiar Archivo: ${individualFileToUpload.name}` : "Rúbrica"}
@@ -472,17 +535,41 @@ function PageGestionamiento({ onGuardar, onClose, fila, estudiantes, correos, ma
                   setRuta('Tesis');
                   setFileInputKey1("");
                   setGuiaVisible(false);
+                  setAnexoIaVisible(false);
                   setShowTema(true);
                 }}
                 onReset={() => {
                   setFileInputKey1('tesis');
-                  setGuiaVisible(true)
+                  setGuiaVisible(true);
+                  setAnexoIaVisible(true);
+                  setShowTema(false);
                 }}
                 buttonText={individualFileToUpload ? `Cambiar Archivo: ${individualFileToUpload.name}` : "Tesis"}
                 acceptedFileTypes=".pdf, .doc, .docx, .xlsx, .xls"
               />
             )}
-            
+            {anexoIaVisible && (
+              <SingleFileUploadButton
+                key={fileInputKey3}
+                disabled={fileInputKey1 === "" || fileInputKey2 === ""}
+                onFileSelect={(file) => {
+                  handleIndividualFileSelect(file);
+                  setTipo('anexo-ia');
+                  setRuta('');
+                  setFileInputKey3("");
+                  setGuiaVisible(false);
+                  setTesisVisible(false);
+                  setShowTema(false);
+                }}
+                onReset={() => {
+                  setFileInputKey3('anexo-ia');
+                  setGuiaVisible(true);
+                  setTesisVisible(true);
+                }}
+                buttonText={individualFileToUpload ? `Cambiar Archivo: ${individualFileToUpload.name}` : "Anexo de IA"}
+                acceptedFileTypes=".pdf,.doc,.docx"
+              />
+            )}
           </Box>
           <Box
           sx={{
@@ -512,8 +599,10 @@ function PageGestionamiento({ onGuardar, onClose, fila, estudiantes, correos, ma
                   variant="contained"
                   startIcon={<SendIcon />}
                   onClick={() => subir_descargar_Documento(accion, tipo, ruta)}
-                  disabled={(tipo === 'tesis' && (!individualFileToUpload || !tema)) || 
-                            (tipo === 'guia' && !individualFileToUpload)
+                  disabled={!tipo ||
+                            (tipo === 'tesis' && (!individualFileToUpload || !tema)) || 
+                            (tipo === 'guia' && !individualFileToUpload) ||
+                            (tipo === 'anexo-ia' && !individualFileToUpload)
                   } // Disable if type or file not selected
                   sx={{width:'250px'}}
               >
@@ -587,15 +676,13 @@ function PageGestionamiento({ onGuardar, onClose, fila, estudiantes, correos, ma
           flexDirection:'row',
           justifyContent:'center',
           alignItems:'center',
-          gap:3
+          gap:1
           }}
           >
             <Button
                 startIcon={<SendIcon />}
                 onClick={() => {
-                  setTipo('guia');
-                  setRuta(`archivos_guia/molde.docx`);
-                  subir_descargar_Documento(accion, tipo, ruta)
+                  subir_descargar_Documento('descargar', 'guia', 'archivos_guia/molde.docx')
                 }}
                 sx={{backgroundColor:'#003C58', color:'white'}}
             >
@@ -604,14 +691,20 @@ function PageGestionamiento({ onGuardar, onClose, fila, estudiantes, correos, ma
             <Button
                 startIcon={<SendIcon />}
                 onClick={() => {
-                  setTipo('tesis');
-                  subir_descargar_Documento(accion, tipo)
+                  subir_descargar_Documento('descargar', 'tesis')
                 }}
                 sx={{
                   backgroundColor:'#003C58', 
                   color:'white'}}
             >
                 Tesis
+            </Button>
+            <Button
+                startIcon={<SendIcon />}
+                onClick={() => subir_descargar_Documento('descargar', 'anexo-ia')}
+                sx={{backgroundColor:'#003C58', color:'white'}}
+            >
+                Anexo de IA
             </Button>
             <Button 
             onClick={() => {onClose();}} 

@@ -135,6 +135,10 @@ function Asignaciones() {
     interface filas {
         id: string;
         studentName: string;
+        studentNombre: string;
+        studentSegundoNombre: string;
+        studentApellido: string;
+        studentSegundoApellido: string;
         professorName: string;
         rol: string; 
     }
@@ -142,13 +146,20 @@ function Asignaciones() {
     const filas = useMemo(() => {
         if (!asigs.length) return [];
         
-        return asigs.map(asig => ({
-            id: asig.id,
-            studentName: encuentraEstudiante(asig) ?? '-',
-            professorName: encuentraProfe(asig) ?? '-',
-            rol: asig.rol,
-            status: encuentraEstado(asig) ?? '-',
-        }));
+        return asigs.map(asig => {
+            const estudiante = estusSede.find(est => est.mail === asig.mailEstudiante);
+            return {
+                id: asig.id,
+                studentName: encuentraEstudiante(asig) ?? '-',
+                studentNombre: estudiante?.nombre ?? '-',
+                studentSegundoNombre: estudiante?.segundoNombre ?? '-',
+                studentApellido: estudiante?.apellido ?? '-',
+                studentSegundoApellido: estudiante?.segundoApellido ?? '-',
+                professorName: encuentraProfe(asig) ?? '-',
+                rol: asig.rol,
+                status: encuentraEstado(asig) ?? '-',
+            };
+        });
     }, [asigs, estusSede, profeSede]);
     
 
@@ -244,7 +255,10 @@ function Asignaciones() {
     //columnas de asignaciones
     const assignmentColumns: GridColDef<filas>[] = [
             { field: 'id', headerName: 'Id', width: 70 },
-            { field: 'studentName', headerName: 'Estudiante', width: 200 },
+            { field: 'studentNombre', headerName: 'Nombre', width: 150 },
+            { field: 'studentSegundoNombre', headerName: 'Segundo nombre', width: 170 },
+            { field: 'studentApellido', headerName: 'Apellido', width: 150 },
+            { field: 'studentSegundoApellido', headerName: 'Segundo apellido', width: 170 },
             { field: 'professorName', headerName: 'Profesor', width: 200 },
             { field: 'rol', headerName: 'Rol', width: 250 }, 
             {field: 'eliminar', headerName: 'ACCIONES', width: 300, renderCell: (params)=>(
