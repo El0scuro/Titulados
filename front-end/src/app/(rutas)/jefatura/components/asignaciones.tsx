@@ -97,14 +97,18 @@ function Asignaciones() {
         const asigSede = asignaciones.filter(asig =>
             profeSede.some(pro => pro.mail === asig.mailProfesor)
         );
-        
+
+        const correosPendientes = new Set(
+            estados
+                .filter(est => est.estado === 'pendiente')
+                .map(est => est.mailEstudiante)
+        );
+
         return asigSede.filter(asig => {
-            const mailEstu = estusSede.find(est => est.mail === asig.mailEstudiante)?.mail;
-
-            return !!mailEstu; // Solo incluye asignaciones donde el estudiante también es de la misma sede
-
-        }); 
-    }, [asignaciones, profeSede]);
+            const estudiante = estusSede.find(est => est.mail === asig.mailEstudiante);
+            return !!estudiante && correosPendientes.has(estudiante.mail);
+        });
+    }, [asignaciones, estusSede, estados, profeSede]);
 
     
     const encuentraEstudiante = (asignacion: Asignacion)=>{

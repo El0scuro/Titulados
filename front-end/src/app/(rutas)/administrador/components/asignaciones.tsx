@@ -110,8 +110,16 @@ function Asignaciones() {
     //filas de asignaciones
     const filas = useMemo(() => {
         if (!asignaciones.length) return [];
-        
-        return asignaciones.map(asig => {
+
+        const correosPendientes = new Set(
+            estado
+                .filter(est => est.estado === 'pendiente')
+                .map(est => est.mailEstudiante)
+        );
+
+        return asignaciones
+        .filter(asig => correosPendientes.has(asig.mailEstudiante))
+        .map(asig => {
             const estudiante = estudiantes.find(est => est.mail === asig.mailEstudiante);
             return {
                 id: asig.id,
@@ -124,7 +132,7 @@ function Asignaciones() {
                 rol: asig.rol
             };
         });
-        }, [asignaciones, estudiantes, profesores]);
+        }, [asignaciones, estado, estudiantes, profesores]);
     
 
     const profeMail = (nombre: string) => {
