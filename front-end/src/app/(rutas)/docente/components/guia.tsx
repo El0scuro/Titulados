@@ -241,13 +241,13 @@ function PageGestionamiento({ onGuardar, onClose, fila, estudiantes, correos, ma
         return;
       }
       if (tipo === 'anexo-ia') {
-        if (!mailProfe) {
-          Swal.fire("Error", "No se pudo obtener el correo del profesor", "error");
+        if (!mailEstudiante) {
+          Swal.fire("Error", "No se pudo obtener el correo del estudiante", "error");
           return;
         }
         cargando();
         const formData = new FormData();
-        formData.append("mailProfesor", mailProfe);
+        formData.append("mailEstudiante", mailEstudiante);
         formData.append("file", individualFileToUpload);
         try {
           await axios.post(`${__url}/anexo-ia`, formData, {
@@ -315,13 +315,13 @@ function PageGestionamiento({ onGuardar, onClose, fila, estudiantes, correos, ma
       }
     }else if(accion === 'descargar'){
       if (tipo === 'anexo-ia') {
-        if (!mailProfe) {
-          Swal.fire("Error", "No se pudo obtener el correo del profesor", "error");
+        if (!mailEstudiante) {
+          Swal.fire("Error", "No se pudo obtener el correo del estudiante", "error");
           return;
         }
         try {
           const response = await axios.get(
-            `${__url}/anexo-ia/${encodeURIComponent(mailProfe)}`,
+            `${__url}/anexo-ia/${encodeURIComponent(mailEstudiante)}`,
             { responseType: 'blob' }
           );
           const blob = new Blob([response.data], { type: response.data.type });
@@ -340,7 +340,7 @@ function PageGestionamiento({ onGuardar, onClose, fila, estudiantes, correos, ma
         } catch {
           Swal.fire(
             "ERROR",
-            "No se encontró un Anexo de IA para este profesor",
+            "No se encontró un Anexo de IA para este estudiante",
             "error"
           );
         }

@@ -559,6 +559,22 @@ function Archivos() {
                 let a;
                 let extension;
                 switch (selectedFileType){
+                case "anexo-ia":
+                    response = await axios.get(
+                        `${__url}/anexo-ia/${encodeURIComponent(selectedStudentIdForUpload)}`,
+                        { responseType: "blob" }
+                    );
+                    blob = new Blob([response.data], { type: response.data.type });
+                    url = window.URL.createObjectURL(blob);
+                    a = document.createElement("a");
+                    a.href = url;
+                    a.download = response.headers["content-disposition"]?.match(/filename="?([^";]+)"?/i)?.[1]
+                        ?? "Anexo_de_IA";
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    window.URL.revokeObjectURL(url);
+                    break;
                 case 'fichas_inscripcion':
                     
                 response = await axios.get(
@@ -982,6 +998,7 @@ function Archivos() {
                             <MenuItem value="archivos_Tesis">Tesis</MenuItem>
                             <MenuItem value="archivos_guia">Rubrica Guía</MenuItem>
                             <MenuItem value="archivos_Informante">Rubrica Informante</MenuItem>
+                            <MenuItem value="anexo-ia">Anexo de IA</MenuItem>
                         </Select>
                     </FormControl>
 
@@ -996,7 +1013,7 @@ function Archivos() {
                             disabled={!selectedFileType} // Disable if type not selected
                             sx={{ flexGrow: 1 }}
                         >
-                            Bajar
+                            {selectedFileType === "anexo-ia" ? "Descargar Anexo de IA" : "Bajar"}
                         </Button>
                     </Box>
                 </Box>

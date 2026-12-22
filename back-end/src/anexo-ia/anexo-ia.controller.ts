@@ -53,10 +53,10 @@ export class AnexoIaController {
           callback(null, CARPETA_ANEXOS_IA);
         },
         filename: (req, file, callback) => {
-          const mailProfesor = req.body.mailProfesor;
-          if (typeof mailProfesor !== "string" || !mailProfesor.trim()) {
+          const mailEstudiante = req.body.mailEstudiante;
+          if (typeof mailEstudiante !== "string" || !mailEstudiante.trim()) {
             callback(
-              new BadRequestException("mailProfesor es obligatorio"),
+              new BadRequestException("mailEstudiante es obligatorio"),
               "",
             );
             return;
@@ -70,7 +70,7 @@ export class AnexoIaController {
   )
   async subirArchivo(
     @UploadedFile() file: Express.Multer.File,
-    @Body("mailProfesor") mailProfesor: string,
+    @Body("mailEstudiante") mailEstudiante: string,
   ) {
     if (!file) {
       throw new BadRequestException("Se debe adjuntar un archivo");
@@ -79,7 +79,7 @@ export class AnexoIaController {
     let resultado: Awaited<ReturnType<AnexoIaService["reemplazar"]>>;
     try {
       resultado = await this.anexoIaService.reemplazar(
-        mailProfesor,
+        mailEstudiante,
         file.originalname,
         file.path,
       );
@@ -95,13 +95,13 @@ export class AnexoIaController {
     return { ok: true, anexo: resultado.actual };
   }
 
-  @Get(":mailProfesor")
+  @Get(":mailEstudiante")
   async descargarArchivo(
-    @Param("mailProfesor") mailProfesor: string,
+    @Param("mailEstudiante") mailEstudiante: string,
     @Res() response: Response,
   ) {
     const { anexo, rutaArchivo } =
-      await this.anexoIaService.obtenerArchivoParaDescarga(mailProfesor);
+      await this.anexoIaService.obtenerArchivoParaDescarga(mailEstudiante);
 
     response.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
     return response.download(rutaArchivo, anexo.nombreArchivo);

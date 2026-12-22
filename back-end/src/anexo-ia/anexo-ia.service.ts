@@ -25,14 +25,14 @@ export class AnexoIaService {
     private readonly anexoRepository: Repository<AnexoIa>,
   ) {}
 
-  async buscarPorCorreo(mailProfesor: string) {
-    return this.anexoRepository.findOneBy({ mailProfesor });
+  async buscarPorCorreoEstudiante(mailEstudiante: string) {
+    return this.anexoRepository.findOneBy({ mailEstudiante });
   }
 
-  async obtenerArchivoParaDescarga(mailProfesor: string) {
-    const anexo = await this.buscarPorCorreo(mailProfesor);
+  async obtenerArchivoParaDescarga(mailEstudiante: string) {
+    const anexo = await this.buscarPorCorreoEstudiante(mailEstudiante);
     if (!anexo) {
-      throw new NotFoundException("No hay un anexo de IA para este profesor");
+      throw new NotFoundException("No hay un anexo de IA para este estudiante");
     }
 
     const rutaArchivo = path.resolve(anexo.rutaArchivo);
@@ -51,14 +51,14 @@ export class AnexoIaService {
   }
 
   async reemplazar(
-    mailProfesor: string,
+    mailEstudiante: string,
     nombreArchivo: string,
     rutaArchivo: string,
   ) {
-    const anterior = await this.buscarPorCorreo(mailProfesor);
+    const anterior = await this.buscarPorCorreoEstudiante(mailEstudiante);
     const anexo = this.anexoRepository.create({
       ...(anterior ? { id: anterior.id } : {}),
-      mailProfesor,
+      mailEstudiante,
       nombreArchivo,
       rutaArchivo,
     });
