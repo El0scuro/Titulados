@@ -275,43 +275,124 @@ function PageGestionamiento({ onGuardar, onClose, fila, estudiantes, correos, ma
       const formData = new FormData();
       formData.append("mail", mailEstudiante);
       formData.append("file", individualFileToUpload);
+      let subidaOk = false;
       try{
-        
         await axios.post(`${__url}/${tipo}/${ruta}`, formData, {
           withCredentials: true
         });
-        const data = {
-            nombre: estudiante?.nombre,
-            segundoNombre: estudiante?.segundoNombre,
-            apellido: estudiante?.apellido,
-            segundoApellido: estudiante?.segundoApellido,
-            mail: estudiante?.mail,
-            rut: estudiante?.rut,
-            tema_Tesis: tema
-        };
-            
+        subidaOk = true;
+      }catch(error: unknown){
+        console.error("Error al subir la rúbrica guía:", error);
+        if (axios.isAxiosError(error)) {
+          const status = error.response?.status;
+          const responseData = error.response?.data as
+            | { message?: string; details?: string; error?: string }
+            | undefined;
+          const detalle =
+            responseData?.details ??
+            responseData?.message ??
+            responseData?.error ??
+            error.message;
+          await Swal.fire(
+            "Error al subir el archivo",
+            `${detalle}${status ? ` (HTTP ${status})` : ""}`,
+            "error"
+          );
+        } else {
+          await Swal.fire(
+            "Error al subir el archivo",
+            "Ocurrió un error inesperado mientras se enviaba el archivo.",
+            "error"
+          );
+        }
+      }
+
+      if (!subidaOk) return;
+
+      const data = {
+        nombre: estudiante?.nombre,
+        segundoNombre: estudiante?.segundoNombre,
+        apellido: estudiante?.apellido,
+        segundoApellido: estudiante?.segundoApellido,
+        mail: estudiante?.mail,
+        rut: estudiante?.rut,
+        tema_Tesis: tema
+      };
+
+      try {
         await axios.patch(`${__url}/estudiante/actualizar/${estudiante.mail}`, data);
-        Swal.fire(
-          "Subida exitosa",
-          `Su ${tipo} ha sido subida correctamente`,
-          "success"
+      } catch (error: unknown) {
+        console.error("Error al actualizar los datos del estudiante después de subir:", error);
+        await Swal.fire(
+          "Archivo subido",
+          "El archivo se cargó, pero no se pudieron actualizar los datos del estudiante.",
+          "warning"
         );
-        const profe= await axios.get(`${__url}/profesor/${mailProfe}`);
-        
-        for(let i = 0; i < correos.length; i++){
-          await axios.post(`${__url}/mail/enviar`, {
-                    toMail: `${correos[i].mail}`,
-                    subject: `Documento subido`,
-                    text: `El académico ${profe.data.nombre} ${profe.data.apellido} ${profe.data.segundoApellido}, subió una Rúbrica para guía`
+        return;
+      }
+
+      await Swal.fire(
+        "Subida exitosa",
+        `Su ${tipo} ha sido subida correctamente`,
+        "success"
+      );
+
+      try {
+        const profe = await axios.get(`${__url}/profesor/${mailProfe}`);
+        const resultadosAvisos = await Promise.allSettled(
+          correos.map((correo) =>
+            axios.post(`${__url}/mail/enviar`, {
+              toMail: correo.mail,
+              subject: `Documento subido`,
+              text: `El académico ${profe.data.nombre} ${profe.data.apellido} ${profe.data.segundoApellido}, subió una Rúbrica para guía`
+            })
+          )
+        );
+
+        const fallos = resultadosAvisos.filter(
+          (resultado): resultado is PromiseRejectedResult => resultado.status === "rejected"
+        );
+
+        if (fallos.length > 0) {
+          const detalles = fallos.map((fallo) => {
+            if (axios.isAxiosError(fallo.reason)) {
+              const status = fallo.reason.response?.status;
+              const responseData = fallo.reason.response?.data;
+              const detalle =
+                responseData?.details ??
+                responseData?.message ??
+                fallo.reason.message;
+              return `${detalle}${status ? ` (HTTP ${status})` : ""}`;
+            }
+            return String(fallo.reason);
+          });
+
+          await Swal.fire({
+            icon: "warning",
+            title: "Archivo subido",
+            html: `
+              <p>La rúbrica se cargó correctamente.</p>
+              <p><strong>No se pudo enviar ${fallos.length} aviso(s):</strong></p>
+              <pre style="text-align:left; white-space:pre-wrap">${detalles.join("\n")}</pre>
+            `
           });
         }
-        
-      }catch{
-        Swal.fire(
-          "Error",
-          "Hubo un error al subir el archivo, pruebe nuevamente más tarde.",
-          "error"
-        );
+      } catch (error: unknown) {
+        console.error("Error al preparar o enviar los avisos:", error);
+        if (axios.isAxiosError(error)) {
+          const detalle = error.response?.data?.details ?? error.response?.data?.message ?? error.message;
+          await Swal.fire(
+            "Archivo subido",
+            `La rúbrica se cargó correctamente, pero no se pudo enviar el aviso: ${detalle}`,
+            "warning"
+          );
+        } else {
+          await Swal.fire(
+            "Archivo subido",
+            "La rúbrica se cargó correctamente, pero no se pudo enviar el aviso por correo.",
+            "warning"
+          );
+        }
       }
     }else if(accion === 'descargar'){
       if (tipo === 'anexo-ia') {

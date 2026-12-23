@@ -31,8 +31,16 @@ export class MailService {
       });
       return { success: true };
     } catch (error) {
-      console.error(error);
-      return { success: false, error };
+      const smtpError = error as {
+        code?: string;
+        errno?: number | string;
+        command?: string;
+        responseCode?: number;
+        response?: string;
+        message?: string;
+      };
+      console.error('Error SMTP al enviar correo:', smtpError);
+      return { success: false, error: smtpError };
     }
   }
 

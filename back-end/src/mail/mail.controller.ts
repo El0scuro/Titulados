@@ -10,7 +10,12 @@ export class MailController {
   async enviar(@Body() dto: CreateMailDto) {
     const resultado = await this.mailService.enviarCorreo(dto);
     if (!resultado.success) {
-      throw new ServiceUnavailableException('No se pudo enviar el correo');
+      throw new ServiceUnavailableException({
+        message: 'No se pudo enviar el correo',
+        details: resultado.error
+          ? `${resultado.error.code ?? 'SMTP_ERROR'}${resultado.error.responseCode ? ` (${resultado.error.responseCode})` : ''}: ${resultado.error.response ?? resultado.error.message ?? 'Error desconocido'}`
+          : 'Error desconocido al enviar el correo'
+      });
     }
     
     return { ok: true };

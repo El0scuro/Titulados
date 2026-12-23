@@ -20,14 +20,19 @@ export class ArchivosService {
     mailEst: string,
     nombreArc: string,
     ruta: string,) {
-    const fechaRegi = new Date();
-    const nuevo = this.archivoRepo.create({
-      mailEstudiante: mailEst,
-      nombreArchivo: nombreArc,
-      rutaArchivo: ruta,
-      fechaSubida: fechaRegi
-    })
-    return this.archivoRepo.save(nuevo);
+    try {
+      const fechaRegi = new Date();
+      const nuevo = this.archivoRepo.create({
+        mailEstudiante: mailEst,
+        nombreArchivo: nombreArc,
+        rutaArchivo: ruta,
+        fechaSubida: fechaRegi
+      });
+      return await this.archivoRepo.save(nuevo);
+    } catch (error: unknown) {
+      console.error('Error al registrar la rubrica guia en la base de datos:', error);
+      throw error;
+    }
   }
 
   // SELECT
@@ -35,7 +40,12 @@ export class ArchivosService {
     return this.archivoRepo.find();
   }
   async borrarRegistro(nombreArchivo: string){
-    return this.archivoRepo.delete(nombreArchivo)
+    try {
+      return await this.archivoRepo.delete({ nombreArchivo });
+    } catch (error: unknown) {
+      console.error('Error al reemplazar el registro anterior de la rubrica guia:', error);
+      throw error;
+    }
   }
   
   async findAll(){

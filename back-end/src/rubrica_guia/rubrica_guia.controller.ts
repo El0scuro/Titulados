@@ -1,10 +1,13 @@
 import {
   Controller, Get, Post,
   UploadedFile, UseInterceptors,
-  Body, Res, Put, Param } from '@nestjs/common';
+  Body, Res, Put, Param,
+  BadRequestException,
+  ServiceUnavailableException
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
-import { diskStorage } from 'multer';
+import { memoryStorage } from 'multer';
 import { Express } from 'express';
 import { join } from 'path';
 import * as fs from 'fs';
@@ -22,6 +25,14 @@ interface UploadRequest extends Request {
   nombreFinal: string;
 }
 
+interface UploadError {
+  code?: string;
+  errno?: number | string;
+  syscall?: string;
+  message?: string;
+  name?: string;
+}
+
 @Controller('guia')
 export class ArchivosController {
 constructor(private readonly archivosService: ArchivosService){}
@@ -34,78 +45,8 @@ constructor(private readonly archivosService: ArchivosService){}
   @Post('rubrica_guia')
 @UseInterceptors(
   FileInterceptor('file', {
-    storage: diskStorage({
-
-      destination: 'src/archivos/archivos_guia',
-
-      filename: async (
-        req: UploadRequest,
-        file: Express.Multer.File,
-        cb: (error: Error | null, filename: string) => void
-      ) => {
-
-        console.log("Archivo recibido:", file.originalname);
-
-        const mail = req.body.mail || 'anon';
-
-        const partMail = mail.replace(/[^a-zA-Z0-9]/g, '_');
-
-        let fileName = `${partMail}-${file.originalname}`;
-
-        req.rep = 0;
-
-        const carpeta = path.join(
-          process.cwd(),
-          'src/archivos/archivos_guia'
-        );
-
-
-        // Crear carpeta si no existe
-        if (!fs.existsSync(carpeta)) {
-          fs.mkdirSync(carpeta, { recursive: true });
-        }
-
-
-        const archivos = fs
-        .readdirSync(carpeta)
-        .filter(archivo => !archivo.startsWith('.'));
-
-
-        for (const archivo of archivos) {
-
-          // No borrar la rúbrica base
-          if (archivo === "Rmolde.docx") {
-            continue;
-          }
-
-
-          // Si ya existe un archivo del mismo estudiante
-          if (archivo === fileName) {
-
-            const ruta = path.join(
-              carpeta,
-              archivo
-            );
-
-            await fs.promises.unlink(ruta);
-
-            req.rep = 1;
-
-            break;
-          }
-        }
-
-
-        // Guardamos el nombre definitivo
-        req.nombreFinal = fileName;
-
-
-        console.log("Nombre final:", fileName);
-
-
-        cb(null, fileName);
-      },
-    }),
+    storage: memoryStorage(),
+    limits: { fileSize: 25 * 1024 * 1024 },
   }),
 )
 async uploadFile(
@@ -113,26 +54,88 @@ async uploadFile(
   @Body('mail') mail: string,
   @Req() req: any
 ) {
-
-  console.log("Archivo guardado:", file);
-  console.log("Nombre registro:", req.nombreFinal);
-
-
-  if (req.rep === 1) {
-    await this.archivosService.borrarRegistro(req.nombreFinal);
+  if (!mail) {
+    throw new BadRequestException({
+      message: 'Falta el correo del estudiante',
+      details: 'El campo mail es requerido'
+    });
+  }
+  if (!file) {
+    throw new BadRequestException({
+      message: 'No se recibió ningún archivo',
+      details: 'Adjunte la rúbrica guía antes de enviar la solicitud'
+    });
+  }
+  if (file.size === 0) {
+    throw new BadRequestException({
+      message: 'El archivo está vacío',
+      details: 'No se puede guardar una rúbrica guía sin contenido'
+    });
   }
 
-
-  await this.archivosService.crearRegistro(
-    mail,
-    req.nombreFinal,
-    file.path
+  const carpeta = path.join(
+    process.cwd(),
+    'src/archivos/archivos_guia'
   );
+  const partMail = mail.replace(/[^a-zA-Z0-9]/g, '_');
+  const nombreOriginalSeguro = path.basename(file.originalname);
+  const nombreFinal = `${partMail}-${nombreOriginalSeguro}`;
+  const rutaFinal = path.join(carpeta, nombreFinal);
+  let archivoEscrito = false;
 
+  try {
+    fs.mkdirSync(carpeta, { recursive: true });
+    fs.accessSync(carpeta, fs.constants.W_OK);
 
-  return {
-    ok: true
-  };
+    const archivos = fs
+      .readdirSync(carpeta)
+      .filter(archivo => !archivo.startsWith('.'));
+
+    let reemplazo = false;
+    for (const archivo of archivos) {
+      if (archivo === "Rmolde.docx") continue;
+      if (archivo === nombreFinal) {
+        fs.unlinkSync(path.join(carpeta, archivo));
+        reemplazo = true;
+        break;
+      }
+    }
+
+    fs.writeFileSync(rutaFinal, file.buffer);
+    archivoEscrito = true;
+
+    if (reemplazo) {
+      await this.archivosService.borrarRegistro(nombreFinal);
+    }
+    await this.archivosService.crearRegistro(mail, nombreFinal, rutaFinal);
+
+    console.log("Rúbrica guía guardada:", {
+      originalname: file.originalname,
+      size: file.size,
+      path: rutaFinal
+    });
+
+    return {
+      ok: true,
+      nombreArchivo: nombreFinal
+    };
+  } catch (error: unknown) {
+    const uploadError = error as UploadError;
+    console.error('Error al guardar la rúbrica guía:', uploadError);
+
+    if (archivoEscrito && fs.existsSync(rutaFinal)) {
+      try {
+        fs.unlinkSync(rutaFinal);
+      } catch (cleanupError) {
+        console.error('No se pudo limpiar la rúbrica guía después del error:', cleanupError);
+      }
+    }
+
+    throw new ServiceUnavailableException({
+      message: 'No se pudo guardar la rúbrica guía',
+      details: `${uploadError.code ?? uploadError.name ?? 'DB_OR_STORAGE_ERROR'}: ${uploadError.message ?? 'Error desconocido al guardar el archivo'}`
+    });
+  }
 }
   
   @Get(':path(*)')
