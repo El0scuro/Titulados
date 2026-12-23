@@ -1,4 +1,4 @@
-import { Controller, Post, Body} from '@nestjs/common';
+import { Controller, Post, Body, ServiceUnavailableException} from '@nestjs/common';
 import { MailService } from './mail.service';
 import { CreateMailDto } from './dto/create.dto';
 
@@ -8,18 +8,20 @@ export class MailController {
   
   @Post('enviar')
   async enviar(@Body() dto: CreateMailDto) {
-    await this.mailService.enviarCorreo(
-      dto
-    );
+    const resultado = await this.mailService.enviarCorreo(dto);
+    if (!resultado.success) {
+      throw new ServiceUnavailableException('No se pudo enviar el correo');
+    }
     
     return { ok: true };
   }
 
   @Post('enviar_adjunto')
   async enviarConAdjunto(@Body() dto: CreateMailDto) {
-    await this.mailService.enviarCorreoConAdjunto(
-      dto
-    );
+    const resultado = await this.mailService.enviarCorreoConAdjunto(dto);
+    if (!resultado.success) {
+      throw new ServiceUnavailableException('No se pudo enviar el correo');
+    }
     
     return { ok: true };
   }

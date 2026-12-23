@@ -10,15 +10,11 @@ export class CreateWordDto{
     @IsString()
     notaInformante: string;
     @IsString()
-    notaFinal: string;
-    @IsString()
     tema_Tesis: string;
     @IsString()
     profeGuia: string;
     @IsString()
     profeInformante: string;
-    @IsString()
-    presidente: string;
     @IsOptional()
     @IsString()
     fecha: String;

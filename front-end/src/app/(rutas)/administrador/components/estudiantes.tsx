@@ -18,9 +18,6 @@ import { Estado } from '@/types/estados';
 import TagFacesRoundedIcon from '@mui/icons-material/TagFacesRounded';
 import SentimentVeryDissatisfiedRoundedIcon from '@mui/icons-material/SentimentVeryDissatisfiedRounded';
 import SentimentNeutralRoundedIcon from '@mui/icons-material/SentimentNeutralRounded';
-import { Profesor } from '@/types/profesor';
-
-
 function Estudiantes() {
     
     const [showPageNota, setShowPageNota] = useState(false);
@@ -47,10 +44,6 @@ function Estudiantes() {
     const [informantes, setInformantes] = useState<Informante[]>([]);
     const [tesis, setTesis] = useState<Tesis[]>([]);
     const [estados, setEstados] = useState<Estado[]>([]);
-
-    const [profeGuia, setProfeGuia] = useState<Profesor>();
-    const [profeInformante, setProfeInformante] = useState<Profesor>();
-    const [presidente, setPresidente] = useState<Profesor>();
 
     const [viewValue, setViewValue] = useState<'aceptados' | 'pendientes' | 'rechazados'>('pendientes');
     
@@ -625,8 +618,6 @@ function Estudiantes() {
         const grupoNotas = notas.find(nota => nota.mailEstudiante === fila.mail);
         const notaGuia = grupoNotas?.notaGuia;
         const notaInformante = grupoNotas?.notaInformante
-        const notaTesis = grupoNotas?.notaTesis;
-        const mailPresidente = asignaciones.find(asig => asig.mailEstudiante === estudiante.mail && asig.rol === 'presidente')?.mailProfesor;
         const mailGuia = asignaciones.find(asig => asig.mailEstudiante === estudiante.mail && asig.rol === 'guia')?.mailProfesor;
         const mailInformante = asignaciones.find(asig => asig.mailEstudiante === estudiante.mail && asig.rol === 'informante')?.mailProfesor;
         if(!mailGuia){
@@ -635,43 +626,22 @@ function Estudiantes() {
         if(!mailInformante){
             return;
         }
-        if(!mailPresidente){
-            return;
-        }
         const responseGuia = await axios.get(`${__url}/profesor/${mailGuia}`);
-        setProfeGuia(responseGuia.data);
         const responseInformante = await axios.get(`${__url}/profesor/${mailInformante}`);
-        setProfeInformante(responseInformante.data);
-        const responsePresidente = await axios.get(`${__url}/profesor/${mailPresidente}`);
-        setPresidente(responsePresidente.data);
-        if(!profeGuia){
-            return;
-        }
-        if(!profeInformante){
-            return;
-        }
-        if(!presidente){
-            return;
-        }
         if(!notaGuia){
             alert('Falta la nota del Guia');
             return;
         }else if(!notaInformante){
             alert('Falta la nota del Informante');
             return;
-        }else if(!notaTesis){
-            alert('Falta la nota de la Tesis');
-            return;
         }
         const response = await axios.post(`${__url}/word/acta`, {
             nombre: fila.studentName,
             notaGuia: String(notaGuia),
             notaInformante: String(notaInformante),
-            notaFinal: String(notaTesis),
             tema_Tesis: estudiante.tema_Tesis,
-            profeGuia: (profeGuia?.nombre + " " + profeGuia?.apellido + " " + profeGuia?.segundoApellido),
-            profeInformante: (profeInformante.nombre + " " + profeInformante.apellido + " " + profeInformante.segundoApellido),
-            presidente: (presidente.nombre + " " + presidente.apellido + " " + presidente.segundoApellido) 
+            profeGuia: (responseGuia.data.nombre + " " + responseGuia.data.apellido + " " + responseGuia.data.segundoApellido),
+            profeInformante: (responseInformante.data.nombre + " " + responseInformante.data.apellido + " " + responseInformante.data.segundoApellido)
         },
     {
         responseType: 'blob'

@@ -237,27 +237,49 @@ function PageGestionamiento({ onGuardar, onClose, fila, estudiantes, correos, ma
         await axios.post(`${__url}/${tipo}/${ruta}`, formData, {
           withCredentials: true
         });
-        Swal.fire(
-          "Subida exitosa",
-          `Su archivo se ha cargado correctamente`,
-          "success"
-        );
-        const profe= await axios.get(`${__url}/profesor/${mailProfe}`);
-        
-        for(let i = 0; i < correos.length; i++){
-          await axios.post(`${__url}/mail/enviar`, {
-                    toMail: `${correos[i].mail}`,
-                    subject: `Documento subido`,
-                    text: `El académico ${profe.data.nombre} ${profe.data.apellido} ${profe.data.segundoApellido}, subió una Rúbrica para informante`
-          });
-        }
       }catch{
         Swal.fire(
           "Error",
           "Hubo un error al subir el archivo, pruebe nuevamente más tarde.",
           "error"
         );
+        return;
       }
+
+      try {
+        const profe = await axios.get(`${__url}/profesor/${mailProfe}`);
+        const resultadosAvisos = await Promise.allSettled(
+          correos.map((correo) =>
+            axios.post(`${__url}/mail/enviar`, {
+              toMail: correo.mail,
+              subject: `Documento subido`,
+              text: `El académico ${profe.data.nombre} ${profe.data.apellido} ${profe.data.segundoApellido}, subió una Rúbrica para informante`
+            })
+          )
+        );
+
+        if (resultadosAvisos.some((resultado) => resultado.status === "rejected")) {
+          await Swal.fire(
+            "Archivo subido",
+            "La rúbrica se cargó correctamente, pero no se pudo enviar uno o más avisos por correo.",
+            "warning"
+          );
+          return;
+        }
+      } catch {
+        await Swal.fire(
+          "Archivo subido",
+          "La rúbrica se cargó correctamente, pero no se pudo enviar el aviso por correo.",
+          "warning"
+        );
+        return;
+      }
+
+      await Swal.fire(
+        "Subida exitosa",
+        "Su archivo se ha cargado correctamente",
+        "success"
+      );
     }else if(accion === 'descargar'){
       try{
         const response = await axios.get(`${__url}/${tipo}/${ruta}`,
